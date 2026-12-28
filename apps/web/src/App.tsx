@@ -8,9 +8,13 @@ import { Agenda } from './paginas/Agenda';
 import { Ajustes } from './paginas/Ajustes';
 import { Bloqueos } from './paginas/Bloqueos';
 import { CrearNegocio } from './paginas/CrearNegocio';
+import { Cuenta } from './paginas/Cuenta';
+import { Equipo } from './paginas/Equipo';
 import { Ingreso } from './paginas/Ingreso';
 import { Profesionales } from './paginas/Profesionales';
 import { Servicios } from './paginas/Servicios';
+import { Privacidad } from './paginas/Privacidad';
+import { Restablecer } from './paginas/Restablecer';
 import { useSesion } from './sesion';
 import { ErrorMsj } from './ui';
 
@@ -22,6 +26,16 @@ export function useNegocio() {
 }
 
 export function App() {
+  return (
+    <Routes>
+      <Route path="privacidad" element={<Privacidad />} />
+      <Route path="restablecer" element={<Restablecer />} />
+      <Route path="*" element={<Inicio />} />
+    </Routes>
+  );
+}
+
+function Inicio() {
   const sesion = useSesion();
   if (sesion === undefined) return <p className="cargando">Cargando…</p>;
   return sesion ? <Panel /> : <Ingreso />;
@@ -57,6 +71,7 @@ function Panel() {
   if (yo.data && !id) return <CrearNegocio />;
   if (!yo.data || !negocio.data) return <p className="cargando">Cargando…</p>;
 
+  const esDueno = yo.data.negocios.find((n) => n.id === id)?.rol === 'dueno';
   const elegir = (nuevo: string) => {
     setElegido(nuevo);
     try {
@@ -88,7 +103,13 @@ function Panel() {
             <NavLink to="/servicios">Servicios</NavLink>
             <NavLink to="/profesionales">Profesionales</NavLink>
             <NavLink to="/bloqueos">Días cerrados</NavLink>
-            <NavLink to="/ajustes">Ajustes</NavLink>
+            {esDueno && (
+              <>
+                <NavLink to="/equipo">Equipo</NavLink>
+                <NavLink to="/ajustes">Ajustes</NavLink>
+              </>
+            )}
+            <NavLink to="/cuenta">Mi cuenta</NavLink>
           </div>
           <button className="texto" onClick={() => void supabase.auth.signOut()}>
             Cerrar sesión
@@ -100,7 +121,13 @@ function Panel() {
             <Route path="servicios" element={<Servicios />} />
             <Route path="profesionales" element={<Profesionales />} />
             <Route path="bloqueos" element={<Bloqueos />} />
-            <Route path="ajustes" element={<Ajustes />} />
+            {esDueno && (
+              <>
+                <Route path="equipo" element={<Equipo />} />
+                <Route path="ajustes" element={<Ajustes />} />
+              </>
+            )}
+            <Route path="cuenta" element={<Cuenta yo={yo.data} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

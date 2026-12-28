@@ -5,6 +5,7 @@ import { AuthGuard } from '../comun/auth.guard.js';
 import { MiembroGuard, SoloDueno } from '../comun/miembro.guard.js';
 import { alMenosUno, FechaHora, Nombre, Texto, Uuid, zod } from '../comun/zod.pipe.js';
 import { TurnosService } from '../turnos/turnos.service.js';
+import { MiembrosService } from './miembros.service.js';
 import { PanelService } from './panel.service.js';
 
 const EditarNegocio = z
@@ -67,6 +68,7 @@ const CargarTurno = z.object({
   cliente: z.object({ nombre: Nombre, telefono: Texto(40).optional() }),
 });
 const CambiarEstado = z.object({ estado: z.enum(['confirmado', 'cancelado', 'completado', 'ausente']) });
+const InvitarMiembro = z.object({ email: z.string().trim().toLowerCase().pipe(z.email('Email inválido')) });
 
 /** Todo lo que ve y hace un negocio sobre sus propios datos */
 @Controller('panel/:negocioId')
@@ -75,6 +77,7 @@ export class PanelController {
   constructor(
     private readonly panel: PanelService,
     private readonly turnos: TurnosService,
+    private readonly miembros: MiembrosService,
   ) {}
 
   @Get()
@@ -172,5 +175,32 @@ export class PanelController {
     @Body(zod(CambiarEstado)) d: z.output<typeof CambiarEstado>,
   ) {
     return this.turnos.cambiarEstado(n, id, d.estado);
+  }
+
+  @Get('miembros')
+  @SoloDueno()
+  equipo(@Param('negocioId') n: string) {
+    return this.miembros.equipo(n);
+  }
+
+  @Post('miembros/invitaciones')
+  @HttpCode(204)
+  @SoloDueno()
+  invitar(@Param('negocioId') n: string, @Body(zod(InvitarMiembro)) d: z.output<typeof InvitarMiembro>) {
+    return this.miembros.invitar(n, d.email);
+  }
+
+  @Delete('miembros/invitaciones/:id')
+  @HttpCode(204)
+  @SoloDueno()
+  anularInvitacion(@Param('negocioId') n: string, @Param('id', zod(Uuid)) id: string) {
+    return this.miembros.anularInvitacion(n, id);
+  }
+
+  @Delete('miembros/:usuarioId')
+  @HttpCode(204)
+  @SoloDueno()
+  quitarMiembro(@Param('negocioId') n: string, @Param('usuarioId', zod(Uuid)) id: string) {
+    return this.miembros.quitar(n, id);
   }
 }

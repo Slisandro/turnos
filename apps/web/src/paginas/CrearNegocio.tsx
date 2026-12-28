@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { campos } from '../lib/formato';
 import { supabase } from '../lib/supabase';
+import { BorrarCuenta } from '../BorrarCuenta';
 import { Campo, ErrorMsj } from '../ui';
 
 export function CrearNegocio() {
@@ -40,6 +41,7 @@ export function CrearNegocio() {
       <button className="texto" onClick={() => void supabase.auth.signOut()}>
         Cerrar sesión
       </button>
+      <BorrarCuenta />
     </main>
   );
 }

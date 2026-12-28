@@ -109,3 +109,10 @@ export const turnos = pgTable('turnos', {
   creadoEn: fecha('creado_en').notNull().defaultNow(),
   canceladoEn: fecha('cancelado_en'),
 });
+
+export const invitacionesMiembros = pgTable('invitaciones_miembros', {
+  id: id(),
+  negocioId: uuid('negocio_id').notNull(),
+  email: text('email').notNull(),
+  creadoEn: fecha('creado_en').notNull().defaultNow(),
+});

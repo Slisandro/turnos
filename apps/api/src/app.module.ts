@@ -7,10 +7,13 @@ import { DbModule } from './db/db.module.js';
 import { DisponibilidadService } from './disponibilidad/disponibilidad.service.js';
 import { NegociosController } from './negocios/negocios.controller.js';
 import { NegociosService } from './negocios/negocios.service.js';
+import { MiembrosService } from './panel/miembros.service.js';
 import { PanelController } from './panel/panel.controller.js';
 import { PanelService } from './panel/panel.service.js';
 import { TurnosController } from './turnos/turnos.controller.js';
 import { TurnosService } from './turnos/turnos.service.js';
+import { SupabaseAdmin } from './comun/supabase-admin.js';
+import { CuentaService } from './yo/cuenta.service.js';
 import { YoController } from './yo/yo.controller.js';
 
 @Controller('salud')
@@ -34,6 +37,9 @@ class SaludController {
     NegociosService,
     TurnosService,
     PanelService,
+    MiembrosService,
+    CuentaService,
+    SupabaseAdmin,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_FILTER, useClass: ErroresFilter },
   ],

@@ -24,7 +24,7 @@ let pepa: string;
 
 beforeAll(async () => {
   e = await levantar();
-  [duena, ana, beto] = await Promise.all(['Dueña', 'Ana', 'Beto'].map(e.usuario));
+  [duena, ana, beto] = await Promise.all(['Dueña', 'Ana', 'Beto'].map((n) => e.usuario(n)));
   const n = (await duena.post('/negocios', { nombre: 'Peluquería Ñandú', ciudad: 'Olavarría' }).expect(201)).body;
   slug = n.slug;
   panel = `/panel/${n.id}`;
@@ -182,5 +182,74 @@ describe('panel', () => {
     await e.http.get(`/negocios/${slug}`).expect(404);
     await reservar(ana).expect(404);
     await duena.patch(panel, { activo: true }).expect(200);
+  });
+});
+
+describe('equipo', () => {
+  const invitar = (email: string) => duena.post(`${panel}/miembros/invitaciones`, { email });
+
+  it('quien no tiene cuenta recibe un correo y entra como empleado', async () => {
+    await invitar(' Caro@Prueba.com ').expect(204);
+    expect(e.invitados).toEqual(['caro@prueba.com']);
+    const caro = await e.usuario('Caro', 'caro@prueba.com');
+    await caro.get(`${panel}/servicios`).expect(403);
+    expect((await caro.get('/yo').expect(200)).body.negocios).toMatchObject([{ slug, rol: 'empleado' }]);
+    await caro.get(`${panel}/servicios`).expect(200);
+    await caro.patch(panel, { nombre: 'Mío' }).expect(403);
+    await caro.get(`${panel}/miembros`).expect(403);
+    await invitar('caro@prueba.com').expect(409);
+
+    const equipo = (await duena.get(`${panel}/miembros`).expect(200)).body;
+    expect(equipo.invitaciones).toEqual([]);
+    expect(equipo.miembros.map((m: { email: string }) => m.email)).toEqual([duena.email, 'caro@prueba.com']);
+    await duena.delete(`${panel}/miembros/${duena.id}`).expect(409);
+    await duena.delete(`${panel}/miembros/${caro.id}`).expect(204);
+    await caro.get(`${panel}/servicios`).expect(403);
+  });
+
+  it('quien ya tiene cuenta se suma al entrar, salvo que se anule antes', async () => {
+    await invitar(ana.email).expect(204);
+    const { invitaciones } = (await duena.get(`${panel}/miembros`).expect(200)).body;
+    await duena.delete(`${panel}/miembros/invitaciones/${invitaciones[0].id}`).expect(204);
+    expect((await ana.get('/yo').expect(200)).body.negocios).toEqual([]);
+    await invitar(ana.email).expect(204);
+    expect((await ana.get('/yo').expect(200)).body.negocios).toHaveLength(1);
+    await duena.delete(`${panel}/miembros/${ana.id}`).expect(204);
+  });
+
+  it('si el correo falla no queda una invitación colgada', async () => {
+    await invitar('falla@prueba.com').expect(503);
+    expect((await duena.get(`${panel}/miembros`).expect(200)).body.invitaciones).toEqual([]);
+  });
+});
+
+describe('borrar la cuenta', () => {
+  it('cancela lo próximo, borra los datos personales y conserva la agenda pasada', async () => {
+    const dani = await e.usuario('Dani');
+    const { id: pasado } = (await reservar(dani, '09:00').expect(201)).body;
+    await e.sql`update turnos set inicio = now() - interval '2 days', fin = now() - interval '47 hours', estado = 'completado', nota = 'privado'`;
+    const { id: futuro } = (await reservar(dani, '10:00').expect(201)).body;
+    await dani.delete('/yo').expect(204);
+    const filas = await e.sql`select t.id, t.estado, t.nota, c.nombre, c.telefono, c.usuario_id from turnos t join clientes c on c.id = t.cliente_id`;
+    const comun = { nota: '', nombre: 'Cuenta eliminada', telefono: null, usuario_id: null };
+    expect(filas.find((f) => f.id === pasado)).toEqual({ id: pasado, estado: 'completado', ...comun });
+    expect(filas.find((f) => f.id === futuro)).toEqual({ id: futuro, estado: 'cancelado', ...comun });
+    expect(await e.sql`select 1 from perfiles where id = ${dani.id}`).toHaveLength(0);
+    await reservar(beto, '10:00').expect(201);
+    await reservar(dani, '09:30').expect(400); // el token viejo ya no sirve para reservar
+  });
+
+  it('un dueño no puede irse con turnos próximos; sin ellos se borra también su negocio', async () => {
+    const eva = await e.usuario('Eva');
+    const n = (await eva.post('/negocios', { nombre: 'Estudio Eva' }).expect(201)).body;
+    const p = `/panel/${n.id}`;
+    const s = (await eva.post(`${p}/servicios`, { nombre: 'Clase', duracionMin: 30, precio: 0 }).expect(201)).body.id;
+    const q = (await eva.post(`${p}/profesionales`, { nombre: 'Eva', servicioIds: [s] }).expect(201)).body.id;
+    const t = (await eva.post(`${p}/turnos`, { servicioId: s, profesionalId: q, inicio: a('09:00'), cliente: { nombre: 'Z' } }).expect(201)).body.id;
+    await eva.delete('/yo').expect(409);
+    await eva.patch(`${p}/turnos/${t}`, { estado: 'cancelado' }).expect(204);
+    await eva.delete('/yo').expect(204);
+    await e.http.get(`/negocios/${n.slug}`).expect(404);
+    await e.http.get(`/negocios/${slug}`).expect(200);
   });
 });

@@ -2,12 +2,12 @@ import type { Yo } from '@turnos/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
-import { Boton, Campo, Cargando, ErrorMsj, Suave, Titulo } from '@/ui';
+import { Boton, Campo, Cargando, ErrorMsj, Suave, Subtitulo, Titulo } from '@/ui';
 
 export default function Cuenta() {
   const { top } = useSafeAreaInsets();
@@ -32,6 +32,10 @@ export default function Cuenta() {
           Cerrar sesión
         </Boton>
       )}
+      <Boton variante="enlace" onPress={() => router.push('/privacidad')}>
+        Política de privacidad
+      </Boton>
+      {yo.data && <BorrarCuenta yo={yo.data} />}
     </ScrollView>
   );
 }
@@ -55,5 +59,37 @@ function Datos({ yo }: { yo: Yo }) {
         Guardar cambios
       </Boton>
     </>
+  );
+}
+
+function BorrarCuenta({ yo }: { yo: Yo }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const borrar = useMutation({
+    mutationFn: () => api('/yo', 'DELETE'),
+    onSuccess: () => supabase.auth.signOut({ scope: 'local' }),
+  });
+  const suyos = yo.negocios.filter((n) => n.rol === 'dueno').map((n) => n.nombre);
+  if (!confirmando) {
+    return (
+      <Boton variante="enlace" onPress={() => setConfirmando(true)}>
+        Borrar mi cuenta
+      </Boton>
+    );
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      <Subtitulo>¿Borrar tu cuenta?</Subtitulo>
+      <Suave>Se borran tus datos y se cancelan tus próximos turnos. No se puede deshacer.</Suave>
+      {suyos.length > 0 && (
+        <Suave>Si sos el único dueño, también se borra con toda su agenda: {suyos.join(', ')}.</Suave>
+      )}
+      <ErrorMsj error={borrar.error} />
+      <Boton variante="peligro" cargando={borrar.isPending} onPress={() => borrar.mutate()}>
+        Sí, borrar mi cuenta
+      </Boton>
+      <Boton variante="secundario" onPress={() => setConfirmando(false)}>
+        No, volver
+      </Boton>
+    </View>
   );
 }

@@ -38,6 +38,7 @@ button.principal { background: var(--verde); border-color: var(--verde); color: 
 button.principal:hover:enabled { background: #175a43; }
 button.peligro { background: var(--rojo); border-color: var(--rojo); color: #fff; }
 button.texto { border: 0; background: none; padding: 0; color: var(--verde); }
+button.rojo { color: var(--rojo); justify-self: start; }
 button.cerrar { border: 0; background: none; min-width: 40px; padding: 0; font-size: 1.4rem; }
 :focus-visible { outline: 3px solid #7fb8a1; outline-offset: 2px; }
 input:not([type='checkbox']), select, textarea {
@@ -64,6 +65,7 @@ form { display: grid; gap: 1rem; }
 .cargando { padding: 3rem; text-align: center; }
 
 .centro { max-width: 420px; margin: 0 auto; padding: 12vh 1.25rem 3rem; display: grid; gap: 1.25rem; }
+.bajada { max-width: 62ch; margin-bottom: 1.25rem; }
 .centro > button { justify-self: start; }
 
 .panel { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
@@ -130,3 +132,4 @@ dt { color: var(--suave); }
   .panel > main { padding: 1.25rem 1rem 3rem; }
   .fc .fc-toolbar { flex-wrap: wrap; gap: 0.6rem; }
 }
+.pie { display: grid; gap: 0.5rem; margin-top: 2rem; }

@@ -107,3 +107,8 @@ export interface Yo {
   telefono: string | null;
   negocios: { id: string; slug: string; nombre: string; rol: Rol }[];
 }
+
+export interface Equipo {
+  miembros: { usuarioId: string; nombre: string; email: string | null; rol: Rol }[];
+  invitaciones: { id: string; email: string }[];
+}

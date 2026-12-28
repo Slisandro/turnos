@@ -14,15 +14,17 @@ Plataforma de reserva de turnos para muchos negocios. "Turnos" es un nombre prov
 
 Necesitás Node 22.12 o más nuevo y pnpm (`npm install -g pnpm`).
 
-1. **Base de datos.** Creá un proyecto en Supabase, abrí el SQL Editor y ejecutá el contenido de
-   `supabase/migrations/20261228000000_inicial.sql`.
+1. **Base de datos.** Creá un proyecto en Supabase, abrí el SQL Editor y ejecutá los archivos de
+   `supabase/migrations`, en orden.
 2. **Variables.** Copiá cada ejemplo y completalo con los datos de tu proyecto:
    ```bash
    cp apps/api/.env.example apps/api/.env
    cp apps/web/.env.example apps/web/.env
    cp apps/mobile/.env.example apps/mobile/.env
    ```
-3. **Instalar y arrancar.**
+3. **Enlaces de los correos.** En Supabase > Authentication > URL Configuration, agregá a las Redirect URLs:
+   `http://localhost:5173/restablecer`, `turnos://restablecer` y, para probar con Expo Go, `exp://**`.
+4. **Instalar y arrancar.**
    ```bash
    pnpm install
    pnpm dev          # API en :3000 y panel en :5173
@@ -70,13 +72,25 @@ export class AvisosService {
 2. Pasarlo a `confirmado` cuando el webhook confirme el pago. El webhook puede llegar repetido.
 3. Agregar un vencimiento: si no pagan en unos minutos, cancelarlo. Sin eso, el horario queda tomado para siempre.
 
-## Falta antes de publicar
+## Cuentas y equipo
 
-- Recuperar contraseña.
-- Borrar la cuenta desde la app (lo piden las tiendas) y política de privacidad.
-- Un servidor de email propio en Supabase; el que viene incluido es solo para pruebas.
-- Sumar empleados al panel: la tabla `miembros` lo contempla, falta la invitación.
-- Nombre, íconos e identificadores definitivos en `apps/mobile/app.json`.
+- **Contraseña:** el correo de recuperación abre `/restablecer`, en el panel o en la app según desde dónde se pidió.
+- **Equipo:** el dueño invita por email. La persona pasa a ser empleada cuando entra con ese email.
+- **Borrar la cuenta:** cancela los próximos turnos del cliente y quita su nombre y teléfono de los pasados. Si es el único
+  dueño de un negocio, también borra el negocio, pero solo cuando no le quedan turnos próximos.
+
+Invitar y borrar cuentas necesitan `SUPABASE_SERVICE_ROLE_KEY` en `apps/api/.env`.
+
+## Antes de publicar
+
+- Configurar un SMTP propio en Supabase; el incluido es solo para pruebas.
+- Dejar activada la confirmación de email. Sin ella, cualquiera podría registrarse con el email de un invitado y entrar al
+  negocio.
+- Agregar las direcciones definitivas a las Redirect URLs y sacar `exp://**`.
+- Completar el email de contacto en los `.env` y hacer revisar la política de privacidad, que es un borrador. Las tiendas
+  piden su dirección pública: es `/privacidad` en el panel.
+- Elegir nombre, íconos e identificadores (`ios.bundleIdentifier` y `android.package`) en `apps/mobile/app.json`. Los
+  identificadores no se pueden cambiar después de publicar.
 
 ## Al cambiar la base
 

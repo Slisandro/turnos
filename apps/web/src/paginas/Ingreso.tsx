@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { mensajeAuth } from '../lib/auth-errores';
 import { campos } from '../lib/formato';
 import { supabase } from '../lib/supabase';
@@ -7,6 +8,7 @@ import { Campo, ErrorMsj } from '../ui';
 
 export function Ingreso() {
   const [crear, setCrear] = useState(false);
+  const [recuperar, setRecuperar] = useState(false);
   const enviar = useMutation({
     mutationFn: async ({ email, clave, nombre }: Record<string, string>) => {
       const r = crear
@@ -14,6 +16,15 @@ export function Ingreso() {
         : await supabase.auth.signInWithPassword({ email, password: clave });
       if (r.error) throw new Error(mensajeAuth(r.error));
       return { faltaConfirmar: !r.data.session, email };
+    },
+  });
+
+  const recuperacion = useMutation({
+    mutationFn: async ({ email }: Record<string, string>) => {
+      const r = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/restablecer`,
+      });
+      if (r.error) throw new Error(mensajeAuth(r.error));
     },
   });
 
@@ -29,6 +40,43 @@ export function Ingreso() {
           }}
         >
           Iniciar sesión
+        </button>
+      </main>
+    );
+  }
+
+  if (recuperar) {
+    return (
+      <main className="centro">
+        <h1>Recuperá tu contraseña</h1>
+        {recuperacion.isSuccess ? (
+          <p role="status">
+            Si hay una cuenta con {recuperacion.variables.email}, le mandamos un enlace para elegir una contraseña nueva.
+          </p>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              recuperacion.mutate(campos(e.currentTarget));
+            }}
+          >
+            <Campo etiqueta="Email">
+              <input name="email" type="email" required autoComplete="email" />
+            </Campo>
+            <ErrorMsj error={recuperacion.error} />
+            <button className="principal" disabled={recuperacion.isPending}>
+              Enviar enlace
+            </button>
+          </form>
+        )}
+        <button
+          className="texto"
+          onClick={() => {
+            setRecuperar(false);
+            recuperacion.reset();
+          }}
+        >
+          Volver a iniciar sesión
         </button>
       </main>
     );
@@ -74,6 +122,18 @@ export function Ingreso() {
       >
         {crear ? 'Ya tengo cuenta' : 'Crear una cuenta'}
       </button>
+      {!crear && (
+        <button
+          className="texto"
+          onClick={() => {
+            setRecuperar(true);
+            enviar.reset();
+          }}
+        >
+          Olvidé mi contraseña
+        </button>
+      )}
+      <Link to="/privacidad">Política de privacidad</Link>
     </main>
   );
 }

@@ -34,6 +34,8 @@ export default function Raiz() {
           <Stack.Screen name="negocio/[slug]" options={{ title: '' }} />
           <Stack.Screen name="reservar/[slug]" options={{ title: 'Reservar' }} />
           <Stack.Screen name="ingreso" options={{ title: '', presentation: 'modal' }} />
+          <Stack.Screen name="restablecer" options={{ title: '' }} />
+          <Stack.Screen name="privacidad" options={{ title: 'Política de privacidad' }} />
         </Stack>
       </SesionProvider>
     </QueryClientProvider>

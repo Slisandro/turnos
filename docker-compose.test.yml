@@ -1,0 +1,13 @@
+# Base descartable para los tests de la API. No tiene nada que ver con tu Supabase.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: turnos_test
+    ports: ["54329:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U postgres -d turnos_test
+      interval: 1s
+      retries: 30

@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Expo y React Native se llevan mejor con node_modules plano
+nodeLinker: hoisted
